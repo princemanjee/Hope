@@ -371,10 +371,7 @@ class Component extends DCLogic {
   }
 
   componentDidMount() {
-    try {
-      const s = JSON.parse(localStorage.getItem("hope_signed") || "false");
-      if (s) this.setState({ signed: true });
-    } catch (e) {}
+    try { localStorage.removeItem("hope_signed"); } catch (e) {}
     this.load().catch(() => {});
   }
 
@@ -428,10 +425,7 @@ class Component extends DCLogic {
       lbOpacity: this.state.lbIn ? 1 : 0,
       lbScale: this.state.lbIn ? 1 : 0.92,
       closeLightbox: this.closeLightbox,
-      resetSigned: () => {
-        try { localStorage.removeItem("hope_signed"); } catch (err) {}
-        this.setState({ signed: false, error: "" });
-      },
+      resetSigned: () => this.setState({ signed: false, error: "" }),
       openWall: () => this.openLightbox("photos/hope-wall.png", "Six years of Hope, all in one place."),
       signed: this.state.signed,
       notSigned: !this.state.signed,
@@ -503,7 +497,6 @@ class Component extends DCLogic {
           this.setState({ busy: false, error: error.message || "Could not save your signature. Nothing was recorded." });
           return;
         }
-        try { localStorage.setItem("hope_signed", "true"); } catch (err) {}
         this.setState({ signed: true, busy: false });
         this.load();
       },
