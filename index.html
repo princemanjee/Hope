@@ -196,6 +196,7 @@
             <div style="font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:30px; letter-spacing:-.02em;">Thank you.</div>
             <div style="font-size:16.5px; line-height:1.65; color:#C6CFEA;">Your signature was added. The most useful thing you can do next is share this page — reach matters more than numbers.</div>
             <button onClick="{{ share }}" style="margin-top:8px; align-self:flex-start; padding:14px 24px; border-radius:12px; background:linear-gradient(180deg,#FFD08A,#FFB443); color:#20130A; font-weight:700; font-size:15.5px; border:1px solid rgba(255,255,255,.4); cursor:pointer;">{{ shareLabel }}</button>
+            <button onClick="{{ resetSigned }}" style="align-self:flex-start; margin-top:4px; padding:0; background:none; border:none; color:#8E9ABE; font-size:14px; text-decoration:underline; cursor:pointer;">Not you, or someone else needs to sign?</button>
           </div>
         </sc-if>
         <sc-if value="{{ notSigned }}" hint-placeholder-val="{{ true }}">
@@ -427,6 +428,10 @@ class Component extends DCLogic {
       lbOpacity: this.state.lbIn ? 1 : 0,
       lbScale: this.state.lbIn ? 1 : 0.92,
       closeLightbox: this.closeLightbox,
+      resetSigned: () => {
+        try { localStorage.removeItem("hope_signed"); } catch (err) {}
+        this.setState({ signed: false, error: "" });
+      },
       openWall: () => this.openLightbox("photos/hope-wall.png", "Six years of Hope, all in one place."),
       signed: this.state.signed,
       notSigned: !this.state.signed,
