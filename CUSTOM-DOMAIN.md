@@ -1,40 +1,47 @@
-# Publishing to princerehman.com/Hope
+# Moving to hope.princerehman.com
 
-**Do not put a CNAME file in this repo.** That is the whole trick.
+The `CNAME` file in this folder holds the subdomain. Commit it to the repo root
+and add one DNS record. That is the whole job.
 
-GitHub Pages already does what you want. If `princerehman.com` is served by your
-user site — the repo named `princemanjee.github.io`, with the custom domain set
-**there** — then every other repo of yours publishes automatically as a path
-under it:
+## The DNS record
 
-    princemanjee.github.io/Hope/   ->   princerehman.com/Hope/
+At whatever DNS host runs princerehman.com:
 
-A project repo inherits the custom domain from the user site. Adding a CNAME
-file here would override that and pull the repo out onto its own domain, which
-is the opposite of what you want.
+| Type  | Name | Value                   | TTL     |
+| ----- | ---- | ----------------------- | ------- |
+| CNAME | hope | princemanjee.github.io. | default |
 
-## What to do
+Name is just `hope`, not the full `hope.princerehman.com` — most hosts append the
+domain for you. If yours wants the full name, use the full name.
 
-1. Copy this folder's contents into the root of the `Hope` repo.
-2. Repo Settings -> Pages -> Source: **Deploy from a branch**, branch `main`,
-   folder `/ (root)`.
-3. Leave **Custom domain** blank.
-4. Wait a minute, then load https://princerehman.com/Hope/
+The trailing dot on the value is required by Cloudflare and Route 53, ignored by
+most others, and rejected by a few. Drop it if your host complains.
 
-No DNS changes. Your existing site is untouched.
+**Cloudflare users:** set the record to **DNS only** (grey cloud). Leave it grey
+until GitHub has issued the certificate, then you may switch it to orange.
 
-## If princerehman.com is not a GitHub Pages user site
+## Then in GitHub
 
-If the domain is hosted elsewhere (Netlify, Vercel, a VPS, Squarespace), then
-GitHub cannot serve a path under it — paths belong to whoever hosts the domain.
-In that case either:
+1. Settings -> Pages. The Custom domain field should already read
+   `hope.princerehman.com`, picked up from the CNAME file.
+2. Wait for the green check. Ten minutes is typical, a few hours is possible.
+3. Tick **Enforce HTTPS**. Free, automatic, and not optional — without it
+   browsers will warn visitors before they read a word.
 
-- upload this folder to your existing host as a `/Hope` directory, or
-- put the site on a subdomain instead (`hope.princerehman.com`, one CNAME record).
+## What this changes and what it does not
 
-Tell me which host runs princerehman.com and I will give you the exact steps.
+`princemanjee.github.io/Hope/` keeps working and redirects here, so links you
+already shared stay good.
 
-## Note on paths
+Supabase needs no changes. The anon API accepts requests from any origin, so the
+petition and guestbook keep working the moment the domain resolves.
 
-Everything in `index.html` uses relative paths, so it works at the repo root, in
-a subfolder, or at a domain root without changes.
+All asset paths in `index.html` are relative, so the photos load the same at a
+domain root as they did in a subfolder.
+
+## If you later want princerehman.com/Hope instead
+
+Delete the `CNAME` file. A project repo with no CNAME inherits the domain from
+your `princemanjee.github.io` user site and publishes as a path underneath it.
+Keeping the CNAME and expecting the path to work is the one combination that
+does not.
