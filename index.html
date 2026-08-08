@@ -199,6 +199,9 @@
           </div>
         </sc-if>
         <sc-if value="{{ notSigned }}" hint-placeholder-val="{{ true }}">
+          <sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-bottom:14px; border-radius:14px; padding:16px 18px; background:rgba(255,122,107,.12); border:1px solid rgba(255,122,107,.4); font-size:15px; line-height:1.55; color:#FFC9C1;">{{ error }}</div>
+          </sc-if>
           <form onSubmit="{{ signPetition }}" style="display:flex; flex-direction:column; gap:14px;">
             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:14px;">
               <input name="name" required="required" placeholder="Full name" style="padding:15px 17px; border-radius:13px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.18); color:#EAEFFF; font-size:15.5px;">
@@ -281,6 +284,9 @@
           <button type="submit" style="padding:15px 22px; border-radius:12px; background:rgba(124,224,211,.16); border:1px solid rgba(124,224,211,.42); color:#9BF0E4; font-weight:700; font-size:16px; cursor:pointer;">{{ postLabel }}</button>
           <div style="font-size:12.5px; color:#7C86A8; line-height:1.5;">Messages are read before they appear here.</div>
         </form>
+        <sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:14px; border-radius:14px; padding:16px 18px; background:rgba(255,122,107,.12); border:1px solid rgba(255,122,107,.4); font-size:15px; line-height:1.55; color:#FFC9C1;">{{ error }}</div>
+        </sc-if>
         <sc-if value="{{ posted }}" hint-placeholder-val="{{ false }}">
           <div style="margin-top:14px; border-radius:16px; padding:20px 22px; background:rgba(124,224,211,.11); border:1px solid rgba(124,224,211,.34); font-size:15.5px; line-height:1.6; color:#C6CFEA;">Thank you — your message reached Prince. It will appear on this page once he has read it.</div>
         </sc-if>
@@ -334,7 +340,7 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;supabaseUrl&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Supabase&quot;},&quot;supabaseAnonKey&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Supabase&quot;},&quot;baseSignatures&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:0,&quot;min&quot;:0,&quot;max&quot;:100000,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Supabase&quot;}}">
 class Component extends DCLogic {
   state = { signed: false, remote: 0, signers: [], msgs: [], loaded: false, posted: false, busy: false,
-            shareLabel: "Share this page", lb: null, lbAlt: "", lbIn: false };
+            error: "", shareLabel: "Share this page", lb: null, lbAlt: "", lbIn: false };
 
   openLightbox(src, alt) {
     this.setState({ lb: src, lbAlt: alt, lbIn: false });
@@ -388,6 +394,8 @@ class Component extends DCLogic {
       db.from("public_signers").select("display_name,city").order("created_at", { ascending: false }).limit(120),
       db.from("public_messages").select("name,body,created_at").order("created_at", { ascending: false }).limit(60)
     ]);
+    [["signature_count", count], ["public_signers", signers], ["public_messages", msgs]]
+      .forEach(([n, r]) => { if (r.error) console.error("[read " + n + " failed]", r.error); });
     this.setState({
       remote: count.data ? count.data.total : 0,
       signers: signers.data || [],
@@ -426,6 +434,7 @@ class Component extends DCLogic {
       msgCount: msgs.length.toLocaleString(),
       posted: this.state.posted,
       notPosted: !this.state.posted,
+      error: this.state.error,
       hasSigners: this.state.signers.length > 0,
       signers: this.state.signers.map((s) => ({
         name: s.display_name,
@@ -480,12 +489,18 @@ class Component extends DCLogic {
           is_public: !!f.get("public")
         };
         if (!row.name || !row.email) return;
-        this.setState({ busy: true });
+        this.setState({ busy: true, error: "" });
         const db = this.db();
-        if (db) { try { await db.from("signatures").insert(row); } catch (err) {} }
+        if (!db) { this.setState({ busy: false, error: "The database is not configured yet — nothing was saved." }); return; }
+        const { error } = await db.from("signatures").insert(row);
+        if (error) {
+          console.error("[signature insert failed]", error);
+          this.setState({ busy: false, error: error.message || "Could not save your signature. Nothing was recorded." });
+          return;
+        }
         try { localStorage.setItem("hope_signed", "true"); } catch (err) {}
         this.setState({ signed: true, busy: false });
-        this.load().catch(() => {});
+        this.load();
       },
 
       postMessage: async (e) => {
@@ -495,9 +510,15 @@ class Component extends DCLogic {
         const name = (f.get("name") || "").toString().trim();
         const body = (f.get("body") || "").toString().trim();
         if (!name || !body) return;
-        this.setState({ busy: true });
+        this.setState({ busy: true, error: "" });
         const db = this.db();
-        if (db) { try { await db.from("messages").insert({ name, body }); } catch (err) {} }
+        if (!db) { this.setState({ busy: false, error: "The database is not configured yet — nothing was saved." }); return; }
+        const { error } = await db.from("messages").insert({ name, body });
+        if (error) {
+          console.error("[message insert failed]", error);
+          this.setState({ busy: false, error: error.message || "Could not post your message." });
+          return;
+        }
         e.target.reset();
         this.setState({ posted: true, busy: false });
         setTimeout(() => this.setState({ posted: false }), 9000);
